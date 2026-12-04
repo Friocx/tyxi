@@ -6,3 +6,8 @@
 /tests
 /storage/*.key
 /storage/logs/*
+/public/hot
+/public/fonts-manifest.dev.json
+/public/index.php
+/public/.htaccess
+/database/database.sqlite

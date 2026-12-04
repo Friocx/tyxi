@@ -515,7 +515,7 @@
             item.options.forEach((opt) => {
                 const btn = document.createElement('button');
                 btn.type = 'button';
-                btn.className = 'w-full flex items-center gap-3 rounded-xl border border-white/[0.08] bg-zinc-950/60 px-4 py-2.5 text-left text-xs sm:text-sm text-zinc-200 hover:border-white/25 hover:bg-white/[0.04] transition-all cursor-pointer';
+                btn.className = 'w-full min-h-[44px] flex items-center gap-3 rounded-xl border border-white/[0.08] bg-zinc-950/60 px-3.5 py-3 text-left text-xs sm:text-sm text-zinc-200 hover:border-white/25 hover:bg-white/[0.04] transition-all cursor-pointer break-words';
                 btn.innerHTML = `<span class="flex h-5 w-5 shrink-0 items-center justify-center rounded border border-white/15 font-mono text-[11px] text-zinc-400">${opt.key}</span><span>${opt.text}</span>`;
                 btn.addEventListener('click', () => handleChoice(opt.key));
                 optionsEl.appendChild(btn);

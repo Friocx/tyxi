@@ -32,3 +32,10 @@ Route::post('/api/questions/generate', [QuestionGeneratorController::class, 'gen
 Route::post('/api/questions/{question}/answer', [QuestionGeneratorController::class, 'recordAnswer'])
     ->withoutMiddleware([ValidateCsrfToken::class])
     ->name('questions.answer');
+
+// Vercel's PHP runtime strips the /api/ prefix when routing to /api/index.php.
+Route::post('/questions/generate', [QuestionGeneratorController::class, 'generate'])
+    ->withoutMiddleware([ValidateCsrfToken::class]);
+
+Route::post('/questions/{question}/answer', [QuestionGeneratorController::class, 'recordAnswer'])
+    ->withoutMiddleware([ValidateCsrfToken::class]);
