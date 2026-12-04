@@ -23,7 +23,9 @@ class QuestionGeneratorTest extends TestCase
             'stem_hash' => hash('sha256', 'sampletestquestionstem'),
             'domain' => 'Numerical Reasoning',
             'subtopic' => 'Work Problems',
+            'instruction' => 'Solve the math problem carefully and choose the correct answer.',
             'question' => 'Sample test question stem?',
+            'image_url' => '/images/abstract/q01.png',
             'option_a' => '1 hour',
             'option_b' => '2 hours',
             'option_c' => '3 hours',
@@ -35,14 +37,15 @@ class QuestionGeneratorTest extends TestCase
 
         $gen = $this->postJson('/api/questions/generate', [
             'mode' => 'drill',
-            'domain' => 'Numerical Reasoning',
+            'domains' => ['Numerical Reasoning', 'Verbal Ability'],
             'subtopic' => 'Work Problems',
             'count' => 10,
         ]);
 
         $gen->assertStatus(200)
             ->assertJsonPath('returned', 1)
-            ->assertJsonPath('questions.0.code', 'NUM_001');
+            ->assertJsonPath('questions.0.code', 'NUM_001')
+            ->assertJsonPath('questions.0.image_url', '/images/abstract/q01.png');
 
         // Wrong answer flags the question for spaced repetition
         $this->postJson("/api/questions/{$question->id}/answer", ['selected' => 'A'])

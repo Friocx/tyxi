@@ -25,7 +25,7 @@
         }
         .anim-rise {
             opacity: 0;
-            animation: riseIn 0.7s var(--ease-out-expo) forwards;
+            animation: riseIn 0.65s var(--ease-out-expo) forwards;
             animation-delay: var(--d, 0ms);
         }
         @keyframes slideSwap {
@@ -75,7 +75,7 @@
 <body class="antialiased selection:bg-white selection:text-zinc-950 min-h-screen overflow-x-hidden">
     <!-- Minimalist Top Navigation -->
     <header class="sticky top-0 z-30 border-b border-white/[0.06] bg-zinc-950/95">
-        <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-5 sm:py-4">
+        <div class="mx-auto flex max-w-4xl items-center justify-between px-4 py-3.5 sm:px-6 sm:py-4">
             <a href="{{ url('/') }}" class="flex items-center gap-2.5 group min-w-0">
                 <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-white text-[11px] font-black tracking-tighter text-zinc-950 transition-transform duration-300 group-hover:scale-105">
                     CS
@@ -101,244 +101,373 @@
         </div>
     </header>
 
-    <main class="mx-auto max-w-6xl px-4 py-5 pb-24 sm:px-5 sm:py-10 sm:pb-12">
-        <!-- Mobile Compact Setup Toggle Bar (visible only on < lg when quiz is active or setup collapsed) -->
-        <div id="mobile-setup-bar" class="lg:hidden mb-4 hidden">
-            <button
-                id="toggle-setup-btn"
-                type="button"
-                class="w-full flex items-center justify-between rounded-2xl border border-white/12 bg-zinc-900/80 px-4 py-3 text-xs font-medium text-zinc-200 active:scale-[0.99] transition-all cursor-pointer"
-            >
-                <span class="truncate">Setup: <strong id="mobile-setup-summary" class="text-white">All 4 Domains &bull; Practice Quiz</strong></span>
-                <span id="toggle-setup-label" class="font-mono text-zinc-400 shrink-0 ml-2">Edit &darr;</span>
-            </button>
-        </div>
+    <main class="mx-auto max-w-4xl px-4 py-6 pb-24 sm:px-6 sm:py-10 sm:pb-12">
+        <!-- =============================================================== -->
+        <!-- SCREEN 1: PICK EXAM DOMAINS & SESSION SETUP                     -->
+        <!-- =============================================================== -->
+        <section id="setup-view" class="mx-auto max-w-2xl space-y-5">
+            <!-- 4 Choices with Descriptions -->
+            <div class="anim-rise bento-card rounded-2xl p-4 sm:p-6 space-y-3.5" style="--d: 40ms;">
+                <div class="flex items-center justify-between border-b border-white/[0.07] pb-3.5">
+                    <div>
+                        <span class="text-[10px] font-mono uppercase tracking-widest text-zinc-500">Step 1 &bull; Choose Test</span>
+                        <h1 class="text-base font-semibold text-white">Select Exam Domains</h1>
+                    </div>
+                    <button
+                        id="reset-filter-btn"
+                        type="button"
+                        class="rounded-full border border-white/25 bg-white text-zinc-950 px-3.5 py-1.5 text-xs font-semibold hover:bg-zinc-200 transition-colors cursor-pointer"
+                    >
+                        All 4 ({{ $totalQuestions }})
+                    </button>
+                </div>
 
-        <div class="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:gap-6">
-            <!-- Left Sidebar: 4 Clean Domain Choices & Controls -->
-            <aside id="setup-panel" class="lg:col-span-5 space-y-4 sm:space-y-5">
-                <!-- 4 Choices with Descriptions -->
-                <div class="anim-rise bento-card rounded-2xl p-4 sm:p-5 space-y-3" style="--d: 40ms;">
-                    <div class="flex items-center justify-between border-b border-white/[0.07] pb-3">
+                <div id="domain-choices" class="space-y-2.5">
+                    @foreach ($domains as $d)
+                        <button
+                            type="button"
+                            data-domain="{{ $d['domain'] }}"
+                            aria-pressed="true"
+                            class="domain-choice is-selected w-full rounded-xl border border-white/[0.07] bg-zinc-950/60 p-3.5 sm:p-4 text-left hover:border-white/25 active:scale-[0.99] transition-all cursor-pointer"
+                        >
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="domain-check flex h-4 w-4 shrink-0 items-center justify-center rounded border border-white/30 bg-white text-[10px] font-bold text-zinc-950">&check;</span>
+                                    <span class="font-mono text-[11px] text-zinc-500">{{ $d['number'] }}</span>
+                                    <span class="text-sm font-medium text-white">{{ $d['title'] }}</span>
+                                </div>
+                                <span class="font-mono text-xs text-zinc-400">{{ $d['count'] }}</span>
+                            </div>
+                            <p class="mt-1 pl-6 text-xs text-zinc-400 leading-relaxed">
+                                {{ $d['description'] }}
+                            </p>
+                        </button>
+                    @endforeach
+                </div>
+            </div>
+
+            <!-- Study Mode, Count & Timer Settings -->
+            <form id="generator-form" class="anim-rise bento-card rounded-2xl p-4 sm:p-6 space-y-4" style="--d: 120ms;">
+                <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-mono uppercase tracking-widest text-zinc-500">Step 2 &bull; Session Setup</span>
+                    <span id="active-filter-label" class="text-xs font-medium text-zinc-300 truncate max-w-[200px]">All 4 Domains</span>
+                </div>
+
+                <!-- Mode Pills -->
+                <div class="grid grid-cols-2 gap-2.5 text-xs">
+                    <button type="button" data-mode="drill" class="pill-btn is-active rounded-xl border border-white/10 bg-zinc-950/60 p-3 text-left text-zinc-300 transition-all cursor-pointer">
+                        <span class="block font-semibold">Practice Quiz</span>
+                        <span class="block text-[11px] opacity-70 mt-0.5">Pick 10–100 items</span>
+                    </button>
+                    <button type="button" data-mode="error_log" class="pill-btn rounded-xl border border-white/10 bg-zinc-950/60 p-3 text-left text-zinc-300 transition-all cursor-pointer">
+                        <span class="block font-semibold">Missed Questions</span>
+                        <span class="block text-[11px] opacity-70 mt-0.5">Retry wrong answers</span>
+                    </button>
+                    <button type="button" data-mode="mock_pro" class="pill-btn rounded-xl border border-white/10 bg-zinc-950/60 p-3 text-left text-zinc-300 transition-all cursor-pointer">
+                        <span class="block font-semibold">Professional Exam</span>
+                        <span class="block text-[11px] opacity-70 mt-0.5">170 items &bull; 3h 10m</span>
+                    </button>
+                    <button type="button" data-mode="mock_subpro" class="pill-btn rounded-xl border border-white/10 bg-zinc-950/60 p-3 text-left text-zinc-300 transition-all cursor-pointer">
+                        <span class="block font-semibold">Sub-Professional</span>
+                        <span class="block text-[11px] opacity-70 mt-0.5">165 items &bull; 2h 40m</span>
+                    </button>
+                </div>
+
+                <!-- Count Pills -->
+                <div id="count-wrapper" class="space-y-1.5">
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="text-zinc-400">Questions per domain</span>
+                        <span id="total-preview" class="font-mono text-[11px] text-zinc-300">4 &times; 10 = 40 total</span>
+                    </div>
+                    <div class="grid grid-cols-4 gap-2 text-xs">
+                        <button type="button" data-count="10" class="count-btn pill-btn is-active rounded-lg border border-white/10 bg-zinc-950/60 py-2.5 font-mono font-medium text-zinc-300 cursor-pointer">10</button>
+                        <button type="button" data-count="20" class="count-btn pill-btn rounded-lg border border-white/10 bg-zinc-950/60 py-2.5 font-mono font-medium text-zinc-300 cursor-pointer">20</button>
+                        <button type="button" data-count="50" class="count-btn pill-btn rounded-lg border border-white/10 bg-zinc-950/60 py-2.5 font-mono font-medium text-zinc-300 cursor-pointer">50</button>
+                        <button type="button" data-count="100" class="count-btn pill-btn rounded-lg border border-white/10 bg-zinc-950/60 py-2.5 font-mono font-medium text-zinc-300 cursor-pointer">100</button>
+                    </div>
+                </div>
+
+                <!-- Timer Toggle & Auto-Preset Pace -->
+                <div class="rounded-xl border border-white/[0.08] bg-zinc-950/50 p-3.5 space-y-3">
+                    <div class="flex items-center justify-between gap-3">
                         <div>
-                            <span class="text-[10px] font-mono uppercase tracking-widest text-zinc-500">Choose Test</span>
-                            <h1 class="text-sm font-semibold text-white">4 Exam Domains</h1>
+                            <span class="block text-xs font-medium text-white">Exam Timer</span>
+                            <span id="timer-preview-text" class="block text-[11px] text-zinc-400">Auto preset: 40m 00s (1 min / item)</span>
                         </div>
                         <button
-                            id="reset-filter-btn"
+                            id="timer-toggle-btn"
                             type="button"
-                            class="rounded-full border border-white/15 bg-white/[0.06] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-white/[0.12] transition-colors cursor-pointer"
+                            aria-pressed="true"
+                            class="rounded-full border border-white bg-white px-3.5 py-1.5 text-xs font-semibold text-zinc-950 transition-all cursor-pointer shrink-0"
                         >
-                            All ({{ $totalQuestions }})
+                            Timer: ON
                         </button>
                     </div>
 
-                    <div id="domain-choices" class="space-y-2">
-                        @foreach ($domains as $d)
-                            <button
-                                type="button"
-                                data-domain="{{ $d['domain'] }}"
-                                class="domain-choice w-full rounded-xl border border-white/[0.07] bg-zinc-950/60 p-3.5 text-left hover:border-white/25 active:scale-[0.99] transition-all cursor-pointer"
-                            >
-                                <div class="flex items-center justify-between gap-2">
-                                    <div class="flex items-center gap-2">
-                                        <span class="font-mono text-[11px] text-zinc-500">{{ $d['number'] }}</span>
-                                        <span class="text-sm font-medium text-white">{{ $d['title'] }}</span>
-                                    </div>
-                                    <span class="font-mono text-xs text-zinc-400">{{ $d['count'] }}</span>
-                                </div>
-                                <p class="mt-1 pl-6 text-xs text-zinc-400 leading-relaxed">
-                                    {{ $d['description'] }}
-                                </p>
-                            </button>
-                        @endforeach
+                    <div id="pace-wrapper" class="grid grid-cols-3 gap-2 text-xs">
+                        <button type="button" data-pace="30" class="pace-btn pill-btn rounded-lg border border-white/10 bg-zinc-900/70 py-2 text-zinc-300 cursor-pointer">
+                            <span class="block font-medium">Speed</span>
+                            <span class="block text-[10px] opacity-70">30s / item</span>
+                        </button>
+                        <button type="button" data-pace="60" class="pace-btn pill-btn is-active rounded-lg border border-white/10 bg-zinc-900/70 py-2 text-zinc-300 cursor-pointer">
+                            <span class="block font-medium">Standard</span>
+                            <span class="block text-[10px] opacity-70">1m / item</span>
+                        </button>
+                        <button type="button" data-pace="90" class="pace-btn pill-btn rounded-lg border border-white/10 bg-zinc-900/70 py-2 text-zinc-300 cursor-pointer">
+                            <span class="block font-medium">Relaxed</span>
+                            <span class="block text-[10px] opacity-70">1.5m / item</span>
+                        </button>
                     </div>
                 </div>
 
-                <!-- Study Mode & Generation Settings -->
-                <form id="generator-form" class="anim-rise bento-card rounded-2xl p-4 sm:p-5 space-y-4" style="--d: 120ms;">
-                    <div class="flex items-center justify-between">
-                        <span class="text-[11px] font-mono uppercase tracking-widest text-zinc-500">Session Setup</span>
-                        <span id="active-filter-label" class="text-xs font-medium text-zinc-300 truncate max-w-[180px]">All 4 Domains</span>
-                    </div>
+                <div id="form-error" class="hidden rounded-xl border border-rose-500/40 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-200"></div>
 
-                    <!-- Mode Pills -->
-                    <div class="grid grid-cols-2 gap-2 text-xs">
-                        <button type="button" data-mode="drill" class="pill-btn is-active rounded-xl border border-white/10 bg-zinc-950/60 p-3 text-left text-zinc-300 transition-all cursor-pointer">
-                            <span class="block font-semibold">Practice Quiz</span>
-                            <span class="block text-[11px] opacity-70 mt-0.5">Pick 10–100 items</span>
-                        </button>
-                        <button type="button" data-mode="error_log" class="pill-btn rounded-xl border border-white/10 bg-zinc-950/60 p-3 text-left text-zinc-300 transition-all cursor-pointer">
-                            <span class="block font-semibold">Missed Questions</span>
-                            <span class="block text-[11px] opacity-70 mt-0.5">Retry wrong answers</span>
-                        </button>
-                        <button type="button" data-mode="mock_pro" class="pill-btn rounded-xl border border-white/10 bg-zinc-950/60 p-3 text-left text-zinc-300 transition-all cursor-pointer">
-                            <span class="block font-semibold">Professional Exam</span>
-                            <span class="block text-[11px] opacity-70 mt-0.5">170 items &bull; 3h 10m</span>
-                        </button>
-                        <button type="button" data-mode="mock_subpro" class="pill-btn rounded-xl border border-white/10 bg-zinc-950/60 p-3 text-left text-zinc-300 transition-all cursor-pointer">
-                            <span class="block font-semibold">Sub-Professional</span>
-                            <span class="block text-[11px] opacity-70 mt-0.5">165 items &bull; 2h 40m</span>
-                        </button>
-                    </div>
+                <button
+                    id="generate-btn"
+                    type="submit"
+                    class="w-full min-h-[48px] rounded-full bg-white px-5 py-3 text-sm font-semibold text-zinc-950 transition-all hover:bg-zinc-200 active:scale-[0.98] cursor-pointer"
+                >
+                    Generate Questions &rarr;
+                </button>
+            </form>
+        </section>
 
-                    <!-- Count Pills -->
-                    <div id="count-wrapper" class="space-y-1.5">
-                        <span class="block text-xs text-zinc-400">Questions per set</span>
-                        <div class="grid grid-cols-4 gap-2 text-xs">
-                            <button type="button" data-count="10" class="count-btn pill-btn is-active rounded-lg border border-white/10 bg-zinc-950/60 py-2.5 font-mono font-medium text-zinc-300 cursor-pointer">10</button>
-                            <button type="button" data-count="20" class="count-btn pill-btn rounded-lg border border-white/10 bg-zinc-950/60 py-2.5 font-mono font-medium text-zinc-300 cursor-pointer">20</button>
-                            <button type="button" data-count="50" class="count-btn pill-btn rounded-lg border border-white/10 bg-zinc-950/60 py-2.5 font-mono font-medium text-zinc-300 cursor-pointer">50</button>
-                            <button type="button" data-count="100" class="count-btn pill-btn rounded-lg border border-white/10 bg-zinc-950/60 py-2.5 font-mono font-medium text-zinc-300 cursor-pointer">100</button>
-                        </div>
-                    </div>
+        <!-- =============================================================== -->
+        <!-- SCREEN 2: DEDICATED ACTIVE QUIZ PAGE (NO SCORE CARDS YET)       -->
+        <!-- =============================================================== -->
+        <section id="quiz-view" class="hidden mx-auto max-w-3xl space-y-5">
+            <!-- Top Bar: Change Domains + Timer + Finish -->
+            <div class="flex flex-wrap items-center justify-between gap-2.5">
+                <button
+                    id="back-to-setup-btn"
+                    type="button"
+                    class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-zinc-900/80 px-4 py-2 text-xs font-medium text-zinc-200 hover:border-white/35 hover:text-white transition-all cursor-pointer"
+                >
+                    &larr; Change Domains
+                </button>
 
-                    <div id="form-error" class="hidden rounded-xl border border-rose-500/40 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-200"></div>
-
+                <div class="flex items-center gap-2.5">
+                    <span id="timer-pill" class="hidden rounded-full border border-white/15 bg-zinc-900/90 px-3.5 py-1.5 font-mono text-xs font-semibold text-white tabular-nums">
+                        00:40:00
+                    </span>
                     <button
-                        id="generate-btn"
-                        type="submit"
-                        class="w-full min-h-[46px] rounded-full bg-white px-5 py-3 text-sm font-semibold text-zinc-950 transition-all hover:bg-zinc-200 active:scale-[0.98] cursor-pointer"
+                        id="finish-exam-btn"
+                        type="button"
+                        class="rounded-full bg-white px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-zinc-200 transition-all cursor-pointer"
                     >
-                        Generate Questions &rarr;
+                        Finish Exam
                     </button>
-                </form>
-            </aside>
+                </div>
+            </div>
 
-            <!-- Right Stage: Active Question & Session Telemetry -->
-            <section class="lg:col-span-7 space-y-4 sm:space-y-5 min-w-0">
-                <!-- Minimalist Telemetry Strip -->
-                <div class="anim-rise grid grid-cols-3 gap-2.5 sm:gap-3" style="--d: 80ms;">
-                    <div class="bento-card rounded-2xl px-3 py-3 sm:px-4 sm:py-3.5">
+            <!-- Nav Bar: fixed bottom thumb-bar on mobile, inline top bar on sm+ -->
+            <div class="fixed bottom-0 inset-x-0 z-30 border-t border-white/10 bg-zinc-950/95 px-4 py-3 sm:static sm:z-auto sm:rounded-xl sm:border sm:border-white/[0.08] sm:bg-zinc-900/60 sm:px-4 sm:py-2.5 flex items-center justify-between text-xs">
+                <span id="progress-label" class="font-mono text-zinc-300">01 / 40</span>
+                <div class="flex items-center gap-2">
+                    <button id="prev-btn" type="button" class="min-h-[38px] sm:min-h-0 rounded-full border border-white/15 px-4 py-1.5 sm:px-3 sm:py-1 font-medium text-zinc-200 hover:border-white/30 hover:text-white cursor-pointer disabled:opacity-35">&larr; Prev</button>
+                    <button id="next-btn" type="button" class="min-h-[38px] sm:min-h-0 rounded-full bg-white/10 border border-white/15 px-4 py-1.5 sm:px-3 sm:py-1 font-medium text-white hover:border-white/30 cursor-pointer disabled:opacity-35">Next &rarr;</button>
+                </div>
+            </div>
+
+            <!-- Question Card -->
+            <div id="question-card" class="bento-card rounded-2xl p-5 sm:p-7 space-y-5">
+                <div class="border-b border-white/[0.08] pb-3.5 text-xs">
+                    <span id="q-domain" class="font-medium text-white">Domain</span>
+                </div>
+
+                <div id="question-body" class="space-y-4 sm:space-y-5">
+                    <p id="q-instruction" class="rounded-lg border border-white/[0.06] bg-white/[0.025] px-3.5 py-2 text-xs font-medium text-zinc-400"></p>
+                    <p id="q-stem" class="text-sm sm:text-base font-normal leading-relaxed text-zinc-100 break-words"></p>
+                    <div id="q-image-wrap" class="hidden rounded-xl bg-white p-3 sm:p-4 overflow-x-auto">
+                        <img id="q-image" src="" alt="Question figure diagram" class="mx-auto max-h-64 w-auto max-w-full object-contain" />
+                    </div>
+                    <div id="q-options" class="space-y-2.5"></div>
+                    <div id="q-feedback" class="hidden rounded-xl border p-4 text-xs sm:text-sm leading-relaxed break-words"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- SCREEN 3: POST-EXAM RESULTS & IMPROVEMENT RECOMMENDATIONS       -->
+        <!-- =============================================================== -->
+        <section id="results-view" class="hidden mx-auto max-w-3xl space-y-5">
+            <div class="anim-rise bento-card rounded-2xl p-5 sm:p-7 space-y-5" style="--d: 20ms;">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-4">
+                    <div>
+                        <span class="text-[10px] font-mono uppercase tracking-widest text-zinc-500">Exam Summary</span>
+                        <h2 class="text-lg sm:text-xl font-semibold text-white">Performance Report</h2>
+                    </div>
+                    <span id="result-badge" class="rounded-full border px-3.5 py-1 text-xs font-semibold">
+                        80.00% Target
+                    </span>
+                </div>
+
+                <!-- Score Telemetry (Shown ONLY after the exam) -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div class="rounded-xl border border-white/[0.08] bg-zinc-950/60 p-3.5">
                         <span class="block text-[10px] font-mono uppercase tracking-widest text-zinc-500">Answered</span>
-                        <span id="stat-answered" class="mt-1 block text-lg sm:text-xl font-semibold text-white tabular-nums">0</span>
+                        <span id="res-answered" class="mt-1 block text-xl font-semibold text-white tabular-nums">0 / 0</span>
                     </div>
-                    <div class="bento-card rounded-2xl px-3 py-3 sm:px-4 sm:py-3.5">
+                    <div class="rounded-xl border border-white/[0.08] bg-zinc-950/60 p-3.5">
                         <span class="block text-[10px] font-mono uppercase tracking-widest text-zinc-500">Correct</span>
-                        <span id="stat-correct" class="mt-1 block text-lg sm:text-xl font-semibold text-emerald-400 tabular-nums">0</span>
+                        <span id="res-correct" class="mt-1 block text-xl font-semibold text-emerald-400 tabular-nums">0</span>
                     </div>
-                    <div class="bento-card rounded-2xl px-3 py-3 sm:px-4 sm:py-3.5">
-                        <div class="flex items-center justify-between gap-1">
-                            <span class="text-[10px] font-mono uppercase tracking-widest text-zinc-500">Score</span>
-                            <span id="timer-display" class="font-mono text-[10px] sm:text-[11px] text-zinc-300 hidden">00:00:00</span>
-                        </div>
-                        <span id="stat-score" class="mt-1 block text-lg sm:text-xl font-semibold text-white tabular-nums">0.0%</span>
+                    <div class="rounded-xl border border-white/[0.08] bg-zinc-950/60 p-3.5">
+                        <span class="block text-[10px] font-mono uppercase tracking-widest text-zinc-500">Score</span>
+                        <span id="res-score" class="mt-1 block text-xl font-semibold text-white tabular-nums">0.0%</span>
                     </div>
-                </div>
-
-                <!-- Empty State -->
-                <div id="empty-state" class="anim-rise bento-card rounded-2xl p-8 sm:p-12 text-center space-y-2" style="--d: 160ms;">
-                    <span class="inline-block font-mono text-[11px] uppercase tracking-widest text-zinc-500">Ready</span>
-                    <h2 class="text-base font-semibold text-white">Choose a domain to begin</h2>
-                    <p class="text-xs sm:text-sm text-zinc-400 max-w-md mx-auto leading-relaxed">
-                        Pick any of the 4 exam domains (or keep <strong class="text-white">All</strong> selected) and tap <strong class="text-white">Generate Questions</strong>.
-                    </p>
-                </div>
-
-                <!-- Active Quiz Card -->
-                <div id="quiz-container" class="hidden space-y-4">
-                    <!-- Nav Bar: fixed bottom thumb-bar on mobile, inline top bar on sm+ -->
-                    <div class="fixed bottom-0 inset-x-0 z-30 border-t border-white/10 bg-zinc-950/95 px-4 py-3 sm:static sm:z-auto sm:rounded-xl sm:border sm:border-white/[0.08] sm:bg-zinc-900/60 sm:px-4 sm:py-2.5 flex items-center justify-between text-xs">
-                        <span id="progress-label" class="font-mono text-zinc-300">01 / 10</span>
-                        <div class="flex items-center gap-2">
-                            <button id="prev-btn" type="button" class="min-h-[38px] sm:min-h-0 rounded-full border border-white/15 px-4 py-1.5 sm:px-3 sm:py-1 font-medium text-zinc-200 hover:border-white/30 hover:text-white cursor-pointer disabled:opacity-35">&larr; Prev</button>
-                            <button id="next-btn" type="button" class="min-h-[38px] sm:min-h-0 rounded-full bg-white/10 border border-white/15 px-4 py-1.5 sm:px-3 sm:py-1 font-medium text-white hover:border-white/30 cursor-pointer disabled:opacity-35">Next &rarr;</button>
-                        </div>
-                    </div>
-
-                    <div id="question-card" class="bento-card rounded-2xl p-4 sm:p-7 space-y-4 sm:space-y-5">
-                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-3 text-xs">
-                            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                                <span id="q-code" class="font-mono text-zinc-400">NUM_001</span>
-                                <span class="text-zinc-600">/</span>
-                                <span id="q-domain" class="font-medium text-white">Domain</span>
-                                <span class="text-zinc-600">/</span>
-                                <span id="q-subtopic" class="text-zinc-400">Subtopic</span>
-                            </div>
-                            <span id="q-source" class="text-[11px] font-mono text-zinc-500 truncate max-w-full sm:max-w-[200px]"></span>
-                        </div>
-
-                        <div id="question-body" class="space-y-4 sm:space-y-5">
-                            <p id="q-stem" class="text-sm sm:text-base font-normal leading-relaxed text-zinc-100 break-words"></p>
-                            <div id="q-options" class="space-y-2.5"></div>
-                            <div id="q-feedback" class="hidden rounded-xl border p-4 text-xs sm:text-sm leading-relaxed break-words"></div>
-                        </div>
-                    </div>
-
-                    <!-- Domain Analytics -->
-                    <div id="domain-analytics" class="hidden bento-card rounded-2xl p-4 sm:p-5 space-y-3">
-                        <div class="flex items-center justify-between">
-                            <h3 class="text-[11px] font-mono uppercase tracking-widest text-zinc-500">Domain Breakdown</h3>
-                            <span id="passing-banner" class="text-xs text-zinc-400">Target: 80.00%</span>
-                        </div>
-                        <div id="domain-bars" class="space-y-2.5"></div>
+                    <div class="rounded-xl border border-white/[0.08] bg-zinc-950/60 p-3.5">
+                        <span class="block text-[10px] font-mono uppercase tracking-widest text-zinc-500">Time Used</span>
+                        <span id="res-time" class="mt-1 block text-xl font-semibold text-zinc-200 tabular-nums">00:00</span>
                     </div>
                 </div>
-            </section>
-        </div>
+            </div>
+
+            <!-- Domain Breakdown -->
+            <div class="anim-rise bento-card rounded-2xl p-5 sm:p-6 space-y-4" style="--d: 90ms;">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-xs font-mono uppercase tracking-widest text-zinc-400">Score by Domain</h3>
+                    <span class="text-xs text-zinc-500">Passing: 80.00%</span>
+                </div>
+                <div id="domain-bars" class="space-y-3"></div>
+            </div>
+
+            <!-- What to Improve Next -->
+            <div class="anim-rise bento-card rounded-2xl p-5 sm:p-6 space-y-4" style="--d: 160ms;">
+                <div>
+                    <span class="text-[10px] font-mono uppercase tracking-widest text-zinc-500">Action Plan</span>
+                    <h3 class="text-base font-semibold text-white">What to Improve Next</h3>
+                </div>
+                <div id="improvement-list" class="space-y-2.5 text-xs sm:text-sm"></div>
+
+                <div class="flex flex-wrap items-center gap-3 pt-2 border-t border-white/[0.08]">
+                    <button id="results-new-btn" type="button" class="rounded-full bg-white px-5 py-2.5 text-xs sm:text-sm font-semibold text-zinc-950 hover:bg-zinc-200 transition-all cursor-pointer">
+                        Take Another Test
+                    </button>
+                    <button id="results-missed-btn" type="button" class="hidden rounded-full border border-white/20 px-5 py-2.5 text-xs sm:text-sm font-medium text-white hover:border-white/40 transition-all cursor-pointer">
+                        Retry Missed Questions &rarr;
+                    </button>
+                </div>
+            </div>
+        </section>
     </main>
 
     <script>
-        let selectedDomain = 'all';
+        const ALL_DOMAINS = Array.from(document.querySelectorAll('.domain-choice')).map((b) => b.dataset.domain);
+        let selectedDomains = new Set(ALL_DOMAINS);
         let selectedMode = 'drill';
         let selectedCount = 10;
+        let timerEnabled = true;
+        let secondsPerItem = 60;
 
         let questions = [];
         let answersMap = {};
         let currentIndex = 0;
         let timerInterval = null;
         let remainingSeconds = 0;
+        let examStartTime = 0;
+        let autoNextTimeout = null;
+
+        const setupView = document.getElementById('setup-view');
+        const quizView = document.getElementById('quiz-view');
+        const resultsView = document.getElementById('results-view');
 
         const domainButtons = document.querySelectorAll('.domain-choice');
+        const resetFilterBtn = document.getElementById('reset-filter-btn');
         const activeFilterLabel = document.getElementById('active-filter-label');
+        const totalPreview = document.getElementById('total-preview');
         const countWrapper = document.getElementById('count-wrapper');
-        const emptyState = document.getElementById('empty-state');
-        const quizContainer = document.getElementById('quiz-container');
-        const timerDisplay = document.getElementById('timer-display');
+        const timerToggleBtn = document.getElementById('timer-toggle-btn');
+        const paceWrapper = document.getElementById('pace-wrapper');
+        const timerPreviewText = document.getElementById('timer-preview-text');
+        const timerPill = document.getElementById('timer-pill');
         const generateBtn = document.getElementById('generate-btn');
         const formError = document.getElementById('form-error');
-        const setupPanel = document.getElementById('setup-panel');
-        const mobileSetupBar = document.getElementById('mobile-setup-bar');
-        const mobileSetupSummary = document.getElementById('mobile-setup-summary');
-        const toggleSetupBtn = document.getElementById('toggle-setup-btn');
-        const toggleSetupLabel = document.getElementById('toggle-setup-label');
 
-        const MODE_LABELS = {
-            drill: 'Practice Quiz',
-            error_log: 'Missed Questions',
-            mock_pro: 'Professional Exam',
-            mock_subpro: 'Sub-Professional',
-        };
-
-        function updateMobileSummary() {
-            const domLabel = selectedDomain === 'all' ? 'All 4 Domains' : selectedDomain;
-            mobileSetupSummary.textContent = `${domLabel} \u2022 ${MODE_LABELS[selectedMode]}`;
+        function formatDurationLong(sec) {
+            const h = Math.floor(sec / 3600);
+            const m = Math.floor((sec % 3600) / 60);
+            const s = sec % 60;
+            if (h > 0) return `${h}h ${String(m).padStart(2, '0')}m`;
+            return `${m}m ${String(s).padStart(2, '0')}s`;
         }
 
-        toggleSetupBtn.addEventListener('click', () => {
-            const isHidden = setupPanel.classList.toggle('hidden');
-            toggleSetupLabel.textContent = isHidden ? 'Edit \u2193' : 'Hide \u2191';
-        });
+        function formatClock(sec) {
+            const h = Math.floor(sec / 3600);
+            const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+            const s = String(sec % 60).padStart(2, '0');
+            return h > 0 ? `${String(h).padStart(2, '0')}:${m}:${s}` : `${m}:${s}`;
+        }
 
-        // 4 Domain choices
+        function estimatedQuestionCount() {
+            if (selectedMode === 'mock_pro') return 170;
+            if (selectedMode === 'mock_subpro') return 165;
+            if (selectedMode === 'error_log') return selectedCount;
+            return selectedDomains.size * selectedCount;
+        }
+
+        function computedTimerSeconds(actualCount) {
+            if (selectedMode === 'mock_pro' && secondsPerItem === 60) return 190 * 60;
+            if (selectedMode === 'mock_subpro' && secondsPerItem === 60) return 160 * 60;
+            return actualCount * secondsPerItem;
+        }
+
+        function syncDomainUI() {
+            domainButtons.forEach((btn) => {
+                const isSelected = selectedDomains.has(btn.dataset.domain);
+                btn.classList.toggle('is-selected', isSelected);
+                btn.setAttribute('aria-pressed', String(isSelected));
+                const check = btn.querySelector('.domain-check');
+                if (isSelected) {
+                    check.classList.add('bg-white', 'text-zinc-950', 'border-white/30');
+                    check.classList.remove('bg-transparent', 'text-transparent', 'border-white/20');
+                    check.innerHTML = '&check;';
+                } else {
+                    check.classList.remove('bg-white', 'text-zinc-950', 'border-white/30');
+                    check.classList.add('bg-transparent', 'text-transparent', 'border-white/20');
+                    check.innerHTML = '';
+                }
+            });
+
+            const n = selectedDomains.size;
+            const allSelected = n === ALL_DOMAINS.length;
+            resetFilterBtn.classList.toggle('bg-white', allSelected);
+            resetFilterBtn.classList.toggle('text-zinc-950', allSelected);
+            resetFilterBtn.classList.toggle('bg-white/[0.06]', !allSelected);
+            resetFilterBtn.classList.toggle('text-white', !allSelected);
+
+            const domLabel = allSelected
+                ? 'All 4 Domains'
+                : (n === 1 ? Array.from(selectedDomains)[0] : `${n} Domains Selected`);
+            activeFilterLabel.textContent = domLabel;
+            totalPreview.textContent = `${n} \u00d7 ${selectedCount} = ${n * selectedCount} total`;
+
+            if (timerEnabled) {
+                const estSec = computedTimerSeconds(estimatedQuestionCount());
+                const paceName = secondsPerItem === 30 ? '30s / item' : (secondsPerItem === 90 ? '1.5m / item' : '1m / item');
+                timerPreviewText.textContent = `Auto preset: ${formatDurationLong(estSec)} (${paceName})`;
+            } else {
+                timerPreviewText.textContent = 'Untimed practice (no countdown)';
+            }
+        }
+
         domainButtons.forEach((btn) => {
             btn.addEventListener('click', () => {
-                domainButtons.forEach((b) => b.classList.remove('is-selected'));
-                btn.classList.add('is-selected');
-                selectedDomain = btn.dataset.domain;
-                activeFilterLabel.textContent = selectedDomain;
-                updateMobileSummary();
+                const dom = btn.dataset.domain;
+                if (selectedDomains.has(dom)) {
+                    if (selectedDomains.size > 1) selectedDomains.delete(dom);
+                } else {
+                    selectedDomains.add(dom);
+                }
+                syncDomainUI();
             });
         });
 
-        document.getElementById('reset-filter-btn').addEventListener('click', () => {
-            domainButtons.forEach((b) => b.classList.remove('is-selected'));
-            selectedDomain = 'all';
-            activeFilterLabel.textContent = 'All 4 Domains';
-            updateMobileSummary();
+        resetFilterBtn.addEventListener('click', () => {
+            selectedDomains = new Set(ALL_DOMAINS);
+            syncDomainUI();
         });
 
-        // Mode pills
         document.querySelectorAll('[data-mode]').forEach((btn) => {
             btn.addEventListener('click', () => {
                 document.querySelectorAll('[data-mode]').forEach((b) => b.classList.remove('is-active'));
@@ -346,20 +475,67 @@
                 selectedMode = btn.dataset.mode;
                 const isMock = selectedMode === 'mock_pro' || selectedMode === 'mock_subpro';
                 countWrapper.classList.toggle('hidden', isMock);
-                updateMobileSummary();
+                syncDomainUI();
             });
         });
 
-        // Count pills
         document.querySelectorAll('[data-count]').forEach((btn) => {
             btn.addEventListener('click', () => {
                 document.querySelectorAll('[data-count]').forEach((b) => b.classList.remove('is-active'));
                 btn.classList.add('is-active');
                 selectedCount = parseInt(btn.dataset.count, 10);
+                syncDomainUI();
             });
         });
 
-        // Subtle cursor spotlight
+        timerToggleBtn.addEventListener('click', () => {
+            timerEnabled = !timerEnabled;
+            timerToggleBtn.setAttribute('aria-pressed', String(timerEnabled));
+            timerToggleBtn.textContent = timerEnabled ? 'Timer: ON' : 'Timer: OFF';
+            timerToggleBtn.classList.toggle('bg-white', timerEnabled);
+            timerToggleBtn.classList.toggle('text-zinc-950', timerEnabled);
+            timerToggleBtn.classList.toggle('border-white', timerEnabled);
+            timerToggleBtn.classList.toggle('bg-zinc-900', !timerEnabled);
+            timerToggleBtn.classList.toggle('text-zinc-300', !timerEnabled);
+            timerToggleBtn.classList.toggle('border-white/15', !timerEnabled);
+            paceWrapper.classList.toggle('hidden', !timerEnabled);
+            syncDomainUI();
+        });
+
+        document.querySelectorAll('.pace-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.pace-btn').forEach((b) => b.classList.remove('is-active'));
+                btn.classList.add('is-active');
+                secondsPerItem = parseInt(btn.dataset.pace, 10);
+                syncDomainUI();
+            });
+        });
+
+        document.getElementById('back-to-setup-btn').addEventListener('click', () => {
+            clearTimeout(autoNextTimeout);
+            clearInterval(timerInterval);
+            quizView.classList.add('hidden');
+            resultsView.classList.add('hidden');
+            setupView.classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+        document.getElementById('results-new-btn').addEventListener('click', () => {
+            resultsView.classList.add('hidden');
+            setupView.classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+        document.getElementById('results-missed-btn').addEventListener('click', () => {
+            resultsView.classList.add('hidden');
+            setupView.classList.remove('hidden');
+            document.querySelector('[data-mode="error_log"]').click();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+        document.getElementById('finish-exam-btn').addEventListener('click', finishExam);
+
+        // Cursor spotlight
         document.querySelectorAll('.bento-card').forEach((card) => {
             let queued = false;
             card.addEventListener('pointermove', (e) => {
@@ -374,31 +550,31 @@
             });
         });
 
-        function formatTime(sec) {
-            const h = String(Math.floor(sec / 3600)).padStart(2, '0');
-            const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
-            const s = String(sec % 60).padStart(2, '0');
-            return `${h}:${m}:${s}`;
-        }
-
-        function startTimer(mode) {
+        function startTimer(totalQuestionsCount) {
             clearInterval(timerInterval);
-            if (mode === 'mock_pro') {
-                remainingSeconds = 190 * 60;
-            } else if (mode === 'mock_subpro') {
-                remainingSeconds = 160 * 60;
-            } else {
-                timerDisplay.classList.add('hidden');
+            examStartTime = Date.now();
+
+            if (!timerEnabled) {
+                timerPill.classList.add('hidden');
                 return;
             }
-            timerDisplay.classList.remove('hidden');
-            timerDisplay.textContent = formatTime(remainingSeconds);
+
+            remainingSeconds = computedTimerSeconds(totalQuestionsCount);
+            timerPill.classList.remove('hidden', 'border-amber-400/50', 'text-amber-300', 'border-rose-500/60', 'text-rose-300');
+            timerPill.textContent = formatClock(remainingSeconds);
+
             timerInterval = setInterval(() => {
                 if (remainingSeconds > 0) {
                     remainingSeconds--;
-                    timerDisplay.textContent = formatTime(remainingSeconds);
+                    timerPill.textContent = formatClock(remainingSeconds);
+                    if (remainingSeconds <= 30) {
+                        timerPill.classList.add('border-rose-500/60', 'text-rose-300');
+                    } else if (remainingSeconds <= 120) {
+                        timerPill.classList.add('border-amber-400/50', 'text-amber-300');
+                    }
                 } else {
                     clearInterval(timerInterval);
+                    finishExam();
                 }
             }, 1000);
         }
@@ -418,14 +594,12 @@
                     },
                     body: JSON.stringify({
                         mode: selectedMode,
-                        domain: selectedDomain,
+                        domains: Array.from(selectedDomains),
                         count: selectedCount,
                     }),
                 });
 
-                if (!res.ok) {
-                    throw new Error(`Request failed (${res.status})`);
-                }
+                if (!res.ok) throw new Error(`Request failed (${res.status})`);
 
                 const data = await res.json();
                 questions = data.questions || [];
@@ -433,27 +607,17 @@
                 currentIndex = 0;
 
                 if (questions.length === 0) {
-                    emptyState.classList.remove('hidden');
-                    emptyState.querySelector('h2').textContent = 'No matching questions found';
-                    emptyState.querySelector('p').textContent = selectedMode === 'error_log'
+                    formError.textContent = selectedMode === 'error_log'
                         ? 'Your Missed Questions queue is empty. Wrong answers from Practice Quiz appear here.'
-                        : 'Try selecting All 4 Domains.';
-                    quizContainer.classList.add('hidden');
+                        : 'No matching questions found for the selected domains.';
+                    formError.classList.remove('hidden');
                 } else {
-                    emptyState.classList.add('hidden');
-                    quizContainer.classList.remove('hidden');
-                    startTimer(selectedMode);
-                    updateStats();
+                    setupView.classList.add('hidden');
+                    resultsView.classList.add('hidden');
+                    quizView.classList.remove('hidden');
+                    startTimer(questions.length);
                     renderQuestion(true);
-
-                    // On mobile/tablet (<1024px), collapse setup panel & scroll straight to the question
-                    if (window.innerWidth < 1024) {
-                        updateMobileSummary();
-                        mobileSetupBar.classList.remove('hidden');
-                        setupPanel.classList.add('hidden');
-                        toggleSetupLabel.textContent = 'Edit \u2193';
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
-                    }
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
                 }
             } catch (err) {
                 formError.textContent = `Could not generate questions: ${err.message}`;
@@ -478,11 +642,19 @@
             document.getElementById('prev-btn').disabled = currentIndex === 0;
             document.getElementById('next-btn').disabled = currentIndex === questions.length - 1;
 
-            document.getElementById('q-code').textContent = q.code;
             document.getElementById('q-domain').textContent = q.domain;
-            document.getElementById('q-subtopic').textContent = q.subtopic || 'General';
-            document.getElementById('q-source').textContent = q.source_file;
+            document.getElementById('q-instruction').textContent = q.instruction || 'Read the item carefully and select the best answer.';
             document.getElementById('q-stem').textContent = q.question;
+
+            const imgWrap = document.getElementById('q-image-wrap');
+            const imgEl = document.getElementById('q-image');
+            if (q.image_url) {
+                imgEl.src = q.image_url;
+                imgWrap.classList.remove('hidden');
+            } else {
+                imgEl.removeAttribute('src');
+                imgWrap.classList.add('hidden');
+            }
 
             const optsEl = document.getElementById('q-options');
             const feedbackEl = document.getElementById('q-feedback');
@@ -542,7 +714,18 @@
             const result = await res.json();
             answersMap[currentIndex] = { selected: selectedKey, result };
             renderQuestion(false);
-            updateStats();
+
+            clearTimeout(autoNextTimeout);
+            const answeredIdx = currentIndex;
+            autoNextTimeout = setTimeout(() => {
+                if (currentIndex !== answeredIdx || quizView.classList.contains('hidden')) return;
+                if (currentIndex < questions.length - 1) {
+                    currentIndex++;
+                    renderQuestion(true);
+                } else {
+                    finishExam();
+                }
+            }, 900);
         }
 
         function showFeedback(result) {
@@ -560,52 +743,117 @@
             feedbackEl.classList.remove('hidden');
         }
 
-        function updateStats() {
+        function finishExam() {
+            clearTimeout(autoNextTimeout);
+            clearInterval(timerInterval);
+            const elapsedSec = Math.max(1, Math.round((Date.now() - examStartTime) / 1000));
+
             const entries = Object.entries(answersMap);
             const answered = entries.length;
+            const total = questions.length;
             const correct = entries.filter(([, v]) => v.result.correct).length;
-            const pct = answered > 0 ? ((correct / answered) * 100).toFixed(1) : '0.0';
+            const pct = total > 0 ? ((correct / total) * 100).toFixed(1) : '0.0';
+            const passed = parseFloat(pct) >= 80.0;
 
-            document.getElementById('stat-answered').textContent = answered;
-            document.getElementById('stat-correct').textContent = correct;
-            document.getElementById('stat-score').textContent = `${pct}%`;
+            document.getElementById('res-answered').textContent = `${answered} / ${total}`;
+            document.getElementById('res-correct').textContent = correct;
+            document.getElementById('res-score').textContent = `${pct}%`;
+            document.getElementById('res-time').textContent = formatClock(elapsedSec);
 
-            const banner = document.getElementById('passing-banner');
-            if (answered > 0) {
-                const passed = parseFloat(pct) >= 80.0;
-                banner.innerHTML = passed
-                    ? `<span class="text-emerald-400 font-medium">Above 80.00% threshold</span>`
-                    : `<span class="text-rose-400 font-medium">Below 80.00% threshold</span>`;
-            }
+            const badge = document.getElementById('result-badge');
+            badge.className = `rounded-full border px-3.5 py-1 text-xs font-semibold ${
+                passed
+                    ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
+                    : 'border-rose-500/40 bg-rose-500/10 text-rose-300'
+            }`;
+            badge.textContent = passed ? 'PASSED (\u2265 80.00%)' : 'NEEDS IMPROVEMENT (< 80.00%)';
 
+            // Compute domain & subtopic statistics across ALL questions in the exam
             const domainStats = {};
-            entries.forEach(([idx, v]) => {
-                const dom = questions[idx].domain;
-                if (!domainStats[dom]) domainStats[dom] = { total: 0, correct: 0 };
-                domainStats[dom].total++;
-                if (v.result.correct) domainStats[dom].correct++;
+            const missedSubtopics = {};
+            let missedCount = 0;
+
+            questions.forEach((q, idx) => {
+                if (!domainStats[q.domain]) domainStats[q.domain] = { total: 0, correct: 0, missed: 0 };
+                domainStats[q.domain].total++;
+
+                const ans = answersMap[idx];
+                if (ans && ans.result.correct) {
+                    domainStats[q.domain].correct++;
+                } else {
+                    domainStats[q.domain].missed++;
+                    if (ans) {
+                        missedCount++;
+                        const sub = q.subtopic || q.domain;
+                        missedSubtopics[sub] = (missedSubtopics[sub] || 0) + 1;
+                    }
+                }
             });
 
-            const analyticsEl = document.getElementById('domain-analytics');
+            // Sort domains weakest first
+            const sortedDomains = Object.entries(domainStats).sort((a, b) => {
+                const pa = a[1].correct / a[1].total;
+                const pb = b[1].correct / b[1].total;
+                return pa - pb;
+            });
+
             const barsEl = document.getElementById('domain-bars');
-            if (answered > 0) {
-                analyticsEl.classList.remove('hidden');
-                barsEl.innerHTML = '';
-                Object.entries(domainStats).forEach(([dom, st]) => {
+            barsEl.innerHTML = '';
+            sortedDomains.forEach(([dom, st]) => {
+                const p = Math.round((st.correct / st.total) * 100);
+                const barColor = p >= 80 ? 'bg-emerald-400' : (p >= 50 ? 'bg-amber-400' : 'bg-rose-400');
+                barsEl.innerHTML += `
+                    <div>
+                        <div class="flex justify-between text-xs mb-1.5">
+                            <span class="font-medium text-zinc-200">${escapeHtml(dom)}</span>
+                            <span class="font-mono text-zinc-400">${st.correct}/${st.total} (${p}%)</span>
+                        </div>
+                        <div class="h-2 w-full rounded-full bg-white/[0.07] overflow-hidden">
+                            <div class="h-full ${barColor} rounded-full transition-all duration-500" style="width: ${p}%"></div>
+                        </div>
+                    </div>`;
+            });
+
+            // Build "What to Improve Next" recommendations
+            const impEl = document.getElementById('improvement-list');
+            impEl.innerHTML = '';
+
+            const weakDomains = sortedDomains.filter(([, st]) => (st.correct / st.total) * 100 < 80);
+            if (weakDomains.length === 0 && answered === total) {
+                impEl.innerHTML = `
+                    <div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-emerald-200">
+                        <strong>Strong performance!</strong> You cleared the 80.00% threshold across every domain. Try a faster timer pace (Speed: 30s/item) or a full 170-item Professional Exam next.
+                    </div>`;
+            } else {
+                weakDomains.forEach(([dom, st], i) => {
                     const p = Math.round((st.correct / st.total) * 100);
-                    const barColor = p >= 80 ? 'bg-emerald-400' : 'bg-rose-400';
-                    barsEl.innerHTML += `
-                        <div>
-                            <div class="flex justify-between text-xs mb-1">
-                                <span class="text-zinc-300">${escapeHtml(dom)}</span>
-                                <span class="font-mono text-zinc-400">${st.correct}/${st.total} (${p}%)</span>
-                            </div>
-                            <div class="h-1.5 w-full rounded-full bg-white/[0.07] overflow-hidden">
-                                <div class="h-full ${barColor} rounded-full transition-all duration-500" style="width: ${p}%"></div>
+                    const priority = i === 0 ? 'Priority 1' : `Priority ${i + 1}`;
+                    impEl.innerHTML += `
+                        <div class="rounded-xl border border-white/[0.08] bg-zinc-950/60 p-3.5 flex items-start justify-between gap-3">
+                            <div>
+                                <span class="text-[10px] font-mono uppercase tracking-widest text-rose-400">${priority}</span>
+                                <p class="font-medium text-white mt-0.5">Focus on ${escapeHtml(dom)} (${p}%)</p>
+                                <p class="text-xs text-zinc-400 mt-0.5">${st.missed} item(s) missed or unanswered — needs ${Math.max(0, Math.ceil(st.total * 0.8) - st.correct)} more correct to reach 80%.</p>
                             </div>
                         </div>`;
                 });
+
+                const topMissedSubs = Object.entries(missedSubtopics).sort((a, b) => b[1] - a[1]).slice(0, 3);
+                if (topMissedSubs.length > 0) {
+                    const chips = topMissedSubs.map(([sub, cnt]) => `${escapeHtml(sub)} (${cnt})`).join(' • ');
+                    impEl.innerHTML += `
+                        <div class="rounded-xl border border-white/[0.08] bg-zinc-950/60 p-3.5">
+                            <span class="text-[10px] font-mono uppercase tracking-widest text-amber-400">Most Missed Topics</span>
+                            <p class="text-xs text-zinc-200 mt-1">${chips}</p>
+                        </div>`;
+                }
             }
+
+            document.getElementById('results-missed-btn').classList.toggle('hidden', missedCount === 0);
+
+            quizView.classList.add('hidden');
+            resultsView.classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
         function escapeHtml(str) {
@@ -617,6 +865,7 @@
         }
 
         document.getElementById('prev-btn').addEventListener('click', () => {
+            clearTimeout(autoNextTimeout);
             if (currentIndex > 0) {
                 currentIndex--;
                 renderQuestion(true);
@@ -624,11 +873,14 @@
         });
 
         document.getElementById('next-btn').addEventListener('click', () => {
+            clearTimeout(autoNextTimeout);
             if (currentIndex < questions.length - 1) {
                 currentIndex++;
                 renderQuestion(true);
             }
         });
+
+        syncDomainUI();
     </script>
 </body>
 </html>

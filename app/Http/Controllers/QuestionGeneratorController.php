@@ -43,7 +43,7 @@ class QuestionGeneratorController extends Controller
                 'number' => '03',
                 'domain' => 'Analytical/Clerical',
                 'title' => 'Analytical / Clerical',
-                'description' => 'Word analogies, logical reasoning, syllogisms, and filing rules.',
+                'description' => 'Abstract reasoning figures, word analogies, logic, and filing rules.',
                 'count' => (int) ($domainCounts['Analytical/Clerical'] ?? 0),
             ],
             [
@@ -67,6 +67,8 @@ class QuestionGeneratorController extends Controller
     {
         $validated = $request->validate([
             'domain' => ['nullable', 'string'],
+            'domains' => ['nullable', 'array'],
+            'domains.*' => ['string'],
             'subtopic' => ['nullable', 'string'],
             'source_file' => ['nullable', 'string'],
             'mode' => ['nullable', 'in:drill,mock_pro,mock_subpro,error_log'],
@@ -80,30 +82,23 @@ class QuestionGeneratorController extends Controller
             default => (int) ($validated['count'] ?? 10),
         };
 
-        $query = Question::query();
+        $selectedDomains = collect($validated['domains'] ?? [])
+            ->filter(fn ($d) => $d !== '' && $d !== 'all')
+            ->values()
+            ->all();
 
-        if ($mode === 'error_log') {
-            $query->where('flagged_as_error', true);
+        if (empty($selectedDomains) && !empty($validated['domain']) && $validated['domain'] !== 'all') {
+            $selectedDomains = [$validated['domain']];
         }
 
-        if (!empty($validated['domain']) && $validated['domain'] !== 'all') {
-            $query->where('domain', $validated['domain']);
-        }
-
-        if (!empty($validated['subtopic']) && $validated['subtopic'] !== 'all') {
-            $query->where('subtopic', $validated['subtopic']);
-        }
-
-        if (!empty($validated['source_file']) && $validated['source_file'] !== 'all') {
-            $query->where('source_file', $validated['source_file']);
-        }
-
-        $questions = $query->inRandomOrder()->limit($count)->get([
+        $columns = [
             'id',
             'code',
             'domain',
             'subtopic',
+            'instruction',
             'question',
+            'image_url',
             'option_a',
             'option_b',
             'option_c',
@@ -115,13 +110,47 @@ class QuestionGeneratorController extends Controller
             'attempts',
             'correct_count',
             'flagged_as_error',
-        ]);
+        ];
+
+        $applyCommonFilters = function ($q) use ($mode, $validated) {
+            if ($mode === 'error_log') {
+                $q->where('flagged_as_error', true);
+            }
+            if (!empty($validated['subtopic']) && $validated['subtopic'] !== 'all') {
+                $q->where('subtopic', $validated['subtopic']);
+            }
+            if (!empty($validated['source_file']) && $validated['source_file'] !== 'all') {
+                $q->where('source_file', $validated['source_file']);
+            }
+        };
+
+        if ($mode === 'drill') {
+            $domainsToFetch = !empty($selectedDomains)
+                ? $selectedDomains
+                : ['Numerical Reasoning', 'Verbal Ability', 'Analytical/Clerical', 'General Information'];
+
+            $questions = collect();
+            foreach ($domainsToFetch as $dom) {
+                $q = Question::query()->where('domain', $dom);
+                $applyCommonFilters($q);
+                $questions = $questions->concat(
+                    $q->inRandomOrder()->limit($count)->get($columns)
+                );
+            }
+        } else {
+            $q = Question::query();
+            $applyCommonFilters($q);
+            if (!empty($selectedDomains)) {
+                $q->whereIn('domain', $selectedDomains);
+            }
+            $questions = $q->inRandomOrder()->limit($count)->get($columns);
+        }
 
         return response()->json([
             'mode' => $mode,
             'requested' => $count,
             'returned' => $questions->count(),
-            'questions' => $questions,
+            'questions' => $questions->values(),
         ]);
     }
 
