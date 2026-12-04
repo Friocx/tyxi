@@ -91,11 +91,6 @@
 
             <div class="flex items-center gap-2 sm:gap-3 text-xs shrink-0">
                 @include('partials.theme-switcher')
-                <span class="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1 text-zinc-300">
-                    <span class="h-1.5 w-1.5 rounded-full bg-rose-400"></span>
-                    <span class="hidden sm:inline">Missed:</span>
-                    <strong id="flagged-counter" class="font-mono text-white">{{ $flaggedCount }}</strong>
-                </span>
                 <a href="{{ url('/') }}" class="rounded-full border border-white/12 px-3 py-1.5 font-medium text-zinc-300 hover:border-white/30 hover:text-white transition-colors">
                     &larr; Home
                 </a>
