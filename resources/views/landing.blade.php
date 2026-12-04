@@ -113,6 +113,7 @@
             }
         }
     </style>
+    @include('partials.theme-pack')
 </head>
 <body class="antialiased selection:bg-white selection:text-zinc-950 overflow-x-hidden">
     <!-- Minimalist Navigation -->
@@ -133,13 +134,16 @@
                 <a href="#notes" class="hover:text-white transition-colors">Notes</a>
             </nav>
 
-            <a
-                href="{{ route('generator') }}"
-                class="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-zinc-950 transition-all hover:bg-zinc-200 active:scale-[0.98]"
-            >
-                Launch Generator
-                <span aria-hidden="true">&rarr;</span>
-            </a>
+            <div class="flex items-center gap-2.5">
+                @include('partials.theme-switcher')
+                <a
+                    href="{{ route('generator') }}"
+                    class="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-zinc-950 transition-all hover:bg-zinc-200 active:scale-[0.98]"
+                >
+                    Launch Generator
+                    <span aria-hidden="true">&rarr;</span>
+                </a>
+            </div>
         </div>
     </header>
 

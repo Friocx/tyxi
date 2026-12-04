@@ -71,6 +71,7 @@
             }
         }
     </style>
+    @include('partials.theme-pack')
 </head>
 <body class="antialiased selection:bg-white selection:text-zinc-950 min-h-screen overflow-x-hidden">
     <!-- Minimalist Top Navigation -->
@@ -89,6 +90,7 @@
             </a>
 
             <div class="flex items-center gap-2 sm:gap-3 text-xs shrink-0">
+                @include('partials.theme-switcher')
                 <span class="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1 text-zinc-300">
                     <span class="h-1.5 w-1.5 rounded-full bg-rose-400"></span>
                     <span class="hidden sm:inline">Missed:</span>
@@ -220,6 +222,22 @@
                     </div>
                 </div>
 
+                <!-- Auto-Next Toggle -->
+                <div class="rounded-xl border border-white/[0.08] bg-zinc-950/50 p-3.5 flex items-center justify-between gap-3">
+                    <div>
+                        <span class="block text-xs font-medium text-white">Auto-Advance</span>
+                        <span id="autonext-preview-text" class="block text-[11px] text-zinc-400">Automatically moves to the next question after answering</span>
+                    </div>
+                    <button
+                        id="autonext-setup-btn"
+                        type="button"
+                        aria-pressed="true"
+                        class="rounded-full border border-white bg-white px-3.5 py-1.5 text-xs font-semibold text-zinc-950 transition-all cursor-pointer shrink-0"
+                    >
+                        Auto-Next: ON
+                    </button>
+                </div>
+
                 <div id="form-error" class="hidden rounded-xl border border-rose-500/40 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-200"></div>
 
                 <button
@@ -246,7 +264,15 @@
                     &larr; Change Domains
                 </button>
 
-                <div class="flex items-center gap-2.5">
+                <div class="flex items-center gap-2">
+                    <button
+                        id="autonext-quiz-btn"
+                        type="button"
+                        aria-pressed="true"
+                        class="rounded-full border border-white/20 bg-white/[0.08] px-3 py-1.5 text-xs font-medium text-white hover:border-white/35 transition-all cursor-pointer"
+                    >
+                        Auto-Next: ON
+                    </button>
                     <span id="timer-pill" class="hidden rounded-full border border-white/15 bg-zinc-900/90 px-3.5 py-1.5 font-mono text-xs font-semibold text-white tabular-nums">
                         00:40:00
                     </span>
@@ -358,6 +384,7 @@
         let selectedMode = 'drill';
         let selectedCount = 10;
         let timerEnabled = true;
+        let autoNextEnabled = true;
         let secondsPerItem = 60;
 
         let questions = [];
@@ -381,6 +408,9 @@
         const paceWrapper = document.getElementById('pace-wrapper');
         const timerPreviewText = document.getElementById('timer-preview-text');
         const timerPill = document.getElementById('timer-pill');
+        const autoNextSetupBtn = document.getElementById('autonext-setup-btn');
+        const autoNextQuizBtn = document.getElementById('autonext-quiz-btn');
+        const autoNextPreviewText = document.getElementById('autonext-preview-text');
         const generateBtn = document.getElementById('generate-btn');
         const formError = document.getElementById('form-error');
 
@@ -460,12 +490,14 @@
                     selectedDomains.add(dom);
                 }
                 syncDomainUI();
+        syncAutoNextUI();
             });
         });
 
         resetFilterBtn.addEventListener('click', () => {
             selectedDomains = new Set(ALL_DOMAINS);
             syncDomainUI();
+        syncAutoNextUI();
         });
 
         document.querySelectorAll('[data-mode]').forEach((btn) => {
@@ -476,6 +508,7 @@
                 const isMock = selectedMode === 'mock_pro' || selectedMode === 'mock_subpro';
                 countWrapper.classList.toggle('hidden', isMock);
                 syncDomainUI();
+        syncAutoNextUI();
             });
         });
 
@@ -485,6 +518,7 @@
                 btn.classList.add('is-active');
                 selectedCount = parseInt(btn.dataset.count, 10);
                 syncDomainUI();
+        syncAutoNextUI();
             });
         });
 
@@ -500,6 +534,44 @@
             timerToggleBtn.classList.toggle('border-white/15', !timerEnabled);
             paceWrapper.classList.toggle('hidden', !timerEnabled);
             syncDomainUI();
+        syncAutoNextUI();
+        });
+
+        function syncAutoNextUI() {
+            const label = autoNextEnabled ? 'Auto-Next: ON' : 'Auto-Next: OFF';
+            autoNextSetupBtn.setAttribute('aria-pressed', String(autoNextEnabled));
+            autoNextSetupBtn.textContent = label;
+            autoNextSetupBtn.classList.toggle('bg-white', autoNextEnabled);
+            autoNextSetupBtn.classList.toggle('text-zinc-950', autoNextEnabled);
+            autoNextSetupBtn.classList.toggle('border-white', autoNextEnabled);
+            autoNextSetupBtn.classList.toggle('bg-zinc-900', !autoNextEnabled);
+            autoNextSetupBtn.classList.toggle('text-zinc-300', !autoNextEnabled);
+            autoNextSetupBtn.classList.toggle('border-white/15', !autoNextEnabled);
+
+            autoNextQuizBtn.setAttribute('aria-pressed', String(autoNextEnabled));
+            autoNextQuizBtn.textContent = label;
+            autoNextQuizBtn.classList.toggle('bg-white/[0.08]', autoNextEnabled);
+            autoNextQuizBtn.classList.toggle('text-white', autoNextEnabled);
+            autoNextQuizBtn.classList.toggle('bg-transparent', !autoNextEnabled);
+            autoNextQuizBtn.classList.toggle('text-zinc-400', !autoNextEnabled);
+
+            autoNextPreviewText.textContent = autoNextEnabled
+                ? 'Automatically moves to the next question after answering'
+                : 'Manual navigation — stay on the question to read explanations';
+
+            if (!autoNextEnabled) {
+                clearTimeout(autoNextTimeout);
+            }
+        }
+
+        autoNextSetupBtn.addEventListener('click', () => {
+            autoNextEnabled = !autoNextEnabled;
+            syncAutoNextUI();
+        });
+
+        autoNextQuizBtn.addEventListener('click', () => {
+            autoNextEnabled = !autoNextEnabled;
+            syncAutoNextUI();
         });
 
         document.querySelectorAll('.pace-btn').forEach((btn) => {
@@ -508,6 +580,7 @@
                 btn.classList.add('is-active');
                 secondsPerItem = parseInt(btn.dataset.pace, 10);
                 syncDomainUI();
+        syncAutoNextUI();
             });
         });
 
@@ -716,16 +789,18 @@
             renderQuestion(false);
 
             clearTimeout(autoNextTimeout);
-            const answeredIdx = currentIndex;
-            autoNextTimeout = setTimeout(() => {
-                if (currentIndex !== answeredIdx || quizView.classList.contains('hidden')) return;
-                if (currentIndex < questions.length - 1) {
-                    currentIndex++;
-                    renderQuestion(true);
-                } else {
-                    finishExam();
-                }
-            }, 900);
+            if (autoNextEnabled) {
+                const answeredIdx = currentIndex;
+                autoNextTimeout = setTimeout(() => {
+                    if (!autoNextEnabled || currentIndex !== answeredIdx || quizView.classList.contains('hidden')) return;
+                    if (currentIndex < questions.length - 1) {
+                        currentIndex++;
+                        renderQuestion(true);
+                    } else {
+                        finishExam();
+                    }
+                }, 900);
+            }
         }
 
         function showFeedback(result) {
@@ -881,6 +956,7 @@
         });
 
         syncDomainUI();
+        syncAutoNextUI();
     </script>
 </body>
 </html>
