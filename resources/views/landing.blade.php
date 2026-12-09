@@ -16,6 +16,7 @@
             --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
         }
 
+        
         body {
             background-color: #09090b;
             color: #fafafa;
