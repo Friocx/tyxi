@@ -18,6 +18,7 @@
         body {
             background-color: #09090b;
             color: #fafafa;
+            
         }
         @keyframes riseIn {
             from { opacity: 0; transform: translateY(16px); }
