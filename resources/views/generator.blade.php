@@ -697,6 +697,23 @@
             }
         });
 
+        function inferInstruction(q) {
+            if (q.instruction && q.instruction !== 'Read the item carefully and select the best answer.') {
+                return q.instruction;
+            }
+            const text = q.question || '';
+            const ql = text.toLowerCase();
+            if (/\bassumption\s*:/i.test(text)) return 'Identify the underlying assumption behind the statement.';
+            if (/\bconclusion\s*:/i.test(text)) return 'Determine the logical conclusion that follows from the given statements.';
+            if (text.includes('::') || /\bis to\b/i.test(text)) return 'Select the word or pair of words that best completes the analogy.';
+            if (/alphabetical order|proper filing/i.test(text)) return 'Arrange the given items in proper alphabetical filing order.';
+            if (/best supports the statement|ayon sa talata/i.test(text)) return 'Read the passage carefully and choose the statement it best supports.';
+            if (/_{3,}/.test(text)) return 'Select the word or phrase that best fills in the blank.';
+            if (q.domain === 'Numerical Reasoning') return 'Solve the math problem carefully and choose the correct answer.';
+            if (q.domain === 'General Information') return 'Choose the correct answer based on Philippine law, civics, or general information.';
+            return q.instruction || 'Read the item carefully and select the best answer.';
+        }
+
         function renderQuestion(animate = false) {
             const q = questions[currentIndex];
             const body = document.getElementById('question-body');
@@ -712,7 +729,7 @@
             document.getElementById('next-btn').disabled = currentIndex === questions.length - 1;
 
             document.getElementById('q-domain').textContent = q.domain;
-            document.getElementById('q-instruction').textContent = q.instruction || 'Read the item carefully and select the best answer.';
+            document.getElementById('q-instruction').textContent = inferInstruction(q);
             document.getElementById('q-stem').textContent = q.question;
 
             const imgWrap = document.getElementById('q-image-wrap');
