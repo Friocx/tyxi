@@ -15,6 +15,7 @@
   ],
   "env": {
     "APP_ENV": "production",
+    "APP_KEY": "base64:Wf0yXMir6/YznCVmQtDHwX9ZtGYl4EM3XTu8NOg/uBs=",
     "APP_DEBUG": "false",
     "APP_URL": "https://project-reviewertyxi.vercel.app",
     "APP_CONFIG_CACHE": "/tmp/config.php",
