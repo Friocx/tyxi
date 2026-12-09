@@ -707,6 +707,9 @@
             if (/\bconclusion\s*:/i.test(text)) return 'Determine the logical conclusion that follows from the given statements.';
             if (text.includes('::') || /\bis to\b/i.test(text)) return 'Select the word or pair of words that best completes the analogy.';
             if (/alphabetical order|proper filing/i.test(text)) return 'Arrange the given items in proper alphabetical filing order.';
+            if (q.domain === 'Verbal Ability' && /^[1-5A-E]{4,5}$/i.test((q.option_a || '').trim())) {
+                return 'Paragraph Organization: Arrange the sentences in logical order to form a coherent paragraph.';
+            }
             if (/best supports the statement|ayon sa talata/i.test(text)) return 'Read the passage carefully and choose the statement it best supports.';
             if (/_{3,}/.test(text)) return 'Select the word or phrase that best fills in the blank.';
             if (q.domain === 'Numerical Reasoning') return 'Solve the math problem carefully and choose the correct answer.';
