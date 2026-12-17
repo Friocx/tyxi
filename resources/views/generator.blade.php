@@ -698,6 +698,7 @@
         });
 
 
+        
         function inferInstruction(q) {
             if (q.instruction && q.instruction !== 'Read the item carefully and select the best answer.') {
                 return q.instruction;
