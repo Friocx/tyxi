@@ -299,7 +299,7 @@
 
                 <div id="question-body" class="space-y-4 sm:space-y-5">
                     <p id="q-instruction" class="rounded-lg border border-white/[0.06] bg-white/[0.025] px-3.5 py-2 text-xs font-medium text-zinc-400"></p>
-                    <p id="q-stem" class="text-sm sm:text-base font-normal leading-relaxed text-zinc-100 break-words"></p>
+                    <p id="q-stem" class="text-sm sm:text-base font-normal leading-relaxed text-zinc-100 break-words whitespace-pre-line"></p>
                     <div id="q-image-wrap" class="hidden rounded-xl bg-white p-3 sm:p-4 overflow-x-auto">
                         <img id="q-image" src="" alt="Question figure diagram" class="mx-auto max-h-64 w-auto max-w-full object-contain" />
                     </div>
