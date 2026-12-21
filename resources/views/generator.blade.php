@@ -716,7 +716,42 @@
             if (/_{3,}/.test(text)) return 'Select the word or phrase that best fills in the blank.';
             if (q.domain === 'Numerical Reasoning') return 'Solve the math problem carefully and choose the correct answer.';
             if (q.domain === 'General Information') return 'Choose the correct answer based on Philippine law, civics, or general information.';
+            if (q.domain === 'Verbal Ability' && (q.option_a || '').trim().length >= 10 && !text.includes('No error') && ql.includes(q.option_a.trim().toLowerCase())) {
+                return 'Choose the option that best replaces the underlined portion of the sentence (Option A repeats the original text; choose A if no change is needed).';
+            }
             return q.instruction || 'Read the item carefully and select the best answer.';
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function formatStemHtml(q) {
+            const raw = q.question || '';
+            const spanOpen = '<span class="underline decoration-2 underline-offset-4 decoration-current font-semibold">';
+            const spanClose = '</span>';
+
+            if (raw.includes('[[')) {
+                return escapeHtml(raw).replace(/\[\[([\s\S]+?)\]\]/g, `${spanOpen}$1${spanClose}`);
+            }
+
+            const optA = (q.option_a || '').trim();
+            if (q.domain === 'Verbal Ability' && optA.length >= 10 && !raw.includes('No error')) {
+                const idx = raw.toLowerCase().indexOf(optA.toLowerCase());
+                if (idx !== -1) {
+                    const before = raw.slice(0, idx);
+                    const match = raw.slice(idx, idx + optA.length);
+                    const after = raw.slice(idx + optA.length);
+                    return `${escapeHtml(before)}${spanOpen}${escapeHtml(match)}${spanClose}${escapeHtml(after)}`;
+                }
+            }
+
+            return escapeHtml(raw);
         }
 
         function renderQuestion(animate = false) {
@@ -735,7 +770,7 @@
 
             document.getElementById('q-domain').textContent = q.domain;
             document.getElementById('q-instruction').textContent = inferInstruction(q);
-            document.getElementById('q-stem').textContent = q.question;
+            document.getElementById('q-stem').innerHTML = formatStemHtml(q);
 
             const imgWrap = document.getElementById('q-image-wrap');
             const imgEl = document.getElementById('q-image');
