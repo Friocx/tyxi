@@ -824,22 +824,43 @@
             }
         }
 
-        async function submitAnswer(selectedKey) {
+        function submitAnswer(selectedKey) {
             if (answersMap[currentIndex]) return;
             const q = questions[currentIndex];
 
-            const res = await fetch(`/api/questions/${q.id}/answer`, {
+            const isCorrect = selectedKey === q.correct_answer;
+            const nextAttempts = (q.attempts || 0) + 1;
+            const nextCorrectCount = (q.correct_count || 0) + (isCorrect ? 1 : 0);
+            const nextFlagged = isCorrect
+                ? (Boolean(q.flagged_as_error) && nextCorrectCount < 2)
+                : true;
+
+            const result = {
+                correct: isCorrect,
+                correct_answer: q.correct_answer,
+                explanation: q.explanation,
+                flagged_as_error: nextFlagged,
+                attempts: nextAttempts,
+                correct_count: nextCorrectCount,
+            };
+
+            q.attempts = nextAttempts;
+            q.correct_count = nextCorrectCount;
+            q.flagged_as_error = nextFlagged;
+
+            answersMap[currentIndex] = { selected: selectedKey, result };
+            renderQuestion(false);
+
+            // Persist stats & missed-question status silently in the background.
+            fetch(`/api/questions/${q.id}/answer`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                     'Accept': 'application/json',
                 },
                 body: JSON.stringify({ selected: selectedKey }),
-            });
-            if (!res.ok) return;
-            const result = await res.json();
-            answersMap[currentIndex] = { selected: selectedKey, result };
-            renderQuestion(false);
+                keepalive: true,
+            }).catch(() => {});
 
             clearTimeout(autoNextTimeout);
             if (autoNextEnabled) {
